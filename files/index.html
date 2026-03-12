@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f0f1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="楽計簿">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>楽計簿 — プレイ</title>
+  <style>
+    /* ── プレイ専用スタイル ── */
+    .live-bar {
+      display: flex; align-items: center;
+      background: linear-gradient(135deg, var(--bg2), var(--bg3));
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px; flex-shrink: 0;
+      box-shadow: 0 2px 16px rgba(0,0,0,.35);
+    }
+    .live-cell { display: flex; flex-direction: column; align-items: flex-start; flex: 1; }
+    .live-cell.lc-center { align-items: center; flex: 1.5; }
+    .live-cell.lc-right  { align-items: flex-end; }
+    .live-label { font-size: 10px; color: var(--txt-sub); margin-bottom: 3px; font-weight: 800; letter-spacing: 0.5px; }
+    .live-val { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 700; line-height: 1; }
+    .live-val.big  { font-size: 32px; }
+    .live-val.red  { color: var(--red); }
+    .live-val.blue { color: var(--blue); }
+    .lv-sep { width: 1px; height: 44px; background: var(--border); margin: 0 10px; }
+
+    .mode-bar {
+      display: flex; justify-content: center; padding: 12px 16px 0;
+    }
+    .mode-toggle {
+      display: flex; background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px; gap: 4px;
+    }
+    .mode-tab {
+      display: flex; align-items: center; gap: 6px;
+      padding: 9px 20px; border-radius: 9px;
+      font-size: 13px; font-weight: 800; color: var(--txt-sub);
+      transition: all .15s;
+    }
+    .mode-tab.active { background: var(--gold); color: #0f0f1a; box-shadow: 0 2px 10px var(--gold-glow); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .panel-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      position: relative; overflow: hidden;
+    }
+    .panel-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .pc-invest::before { background: linear-gradient(90deg, var(--red), var(--pink)); }
+    .pc-recover::before { background: linear-gradient(90deg, var(--blue), var(--teal)); }
+    .pc-manual::before { background: linear-gradient(90deg, var(--gold), var(--yellow)); }
+
+    .pc-header {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+    }
+    .pc-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-red  { background: var(--red);  box-shadow: 0 0 8px var(--red); }
+    .dot-blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+    .pc-label { font-size: 15px; font-weight: 900; flex: 1; }
+    .pc-sub   { font-size: 11px; color: var(--txt-sub); margin-left: 2px; }
+
+    .undo-btn {
+      display: flex; align-items: center; gap: 4px;
+      padding: 6px 12px; border-radius: 8px;
+      background: var(--bg3); border: 1px solid var(--border2);
+      color: var(--txt-sub); font-size: 11px; font-weight: 800;
+      transition: color .15s, border-color .15s;
+    }
+    .undo-btn:active { color: var(--gold); border-color: var(--gold); }
+
+    .qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .qbtn {
+      padding: 17px 4px; border-radius: var(--radius-sm);
+      font-family: 'Oswald', sans-serif; font-size: 17px; font-weight: 700;
+      color: #fff; line-height: 1; text-align: center;
+      position: relative; overflow: hidden;
+      transition: transform .08s;
+    }
+    .qbtn::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; transition: opacity .1s; }
+    .qbtn:active::after { opacity: .15; }
+    .qbtn:active { transform: scale(0.92); }
+    .qbtn-r { background: linear-gradient(150deg, var(--red-d), var(--red)); box-shadow: 0 4px 16px var(--red-glow), inset 0 1px 0 rgba(255,255,255,.15); }
+    .qbtn-b { background: linear-gradient(150deg, var(--blue-d), var(--blue)); box-shadow: 0 4px 16px var(--blue-glow), inset 0 1px 0 rgba(255,255,255,.15); }
+
+    .manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mf { display: flex; flex-direction: column; gap: 7px; }
+    .mf-label { font-size: 11px; font-weight: 800; letter-spacing: .3px; }
+    .mf-add-btn {
+      padding: 12px; border-radius: var(--radius-xs);
+      font-size: 14px; font-weight: 900; color: #fff;
+      transition: transform .1s;
+    }
+    .mf-add-btn:active { transform: scale(0.94); }
+    .mfa-red  { background: linear-gradient(135deg, var(--red-d), var(--red)); }
+    .mfa-blue { background: linear-gradient(135deg, var(--blue-d), var(--blue)); }
+
+    .end-area { display: flex; flex-direction: column; gap: 10px; }
+    .btn-end {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 20px; border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--gold-d), var(--gold), var(--yellow));
+      color: #0f0f1a; font-size: 18px; font-weight: 900; letter-spacing: 1px;
+      box-shadow: 0 4px 28px var(--gold-glow), inset 0 1px 0 rgba(255,255,255,.25);
+      transition: transform .1s, box-shadow .1s;
+      width: 100%;
+    }
+    .btn-end:active { transform: scale(0.97); box-shadow: 0 2px 12px var(--gold-glow); }
+    .btn-reset {
+      padding: 14px; border-radius: var(--radius);
+      border: 1px solid var(--border2); color: var(--txt-sub);
+      font-size: 13px; font-weight: 700; background: var(--bg2);
+      width: 100%; transition: border-color .15s, color .15s;
+    }
+    .btn-reset:active { border-color: var(--red); color: var(--red); }
+
+    /* end modal rate grid */
+    .rate-grid-modal { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .rgm-cat { display: flex; flex-direction: column; gap: 8px; }
+    .rgm-cat-name { font-size: 11px; color: var(--txt-dim); font-weight: 800; letter-spacing: .5px; }
+    .mr-btn {
+      padding: 13px 8px; border-radius: var(--radius-sm);
+      background: var(--bg3); border: 1.5px solid var(--border2);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: all .15s;
+    }
+    .mr-btn strong { font-size: 18px; font-family: 'Oswald', sans-serif; color: var(--txt); }
+    .mr-btn small  { font-size: 10px; color: var(--txt-dim); }
+    .mr-btn.selected { background: var(--gold); border-color: var(--gold); box-shadow: 0 2px 14px var(--gold-glow); }
+    .mr-btn.selected strong { color: #0f0f1a; }
+    .mr-btn.selected small  { color: rgba(15,15,26,.6); }
+    .mr-btn:active { transform: scale(0.95); }
+
+    .sess-box {
+      background: var(--bg3); border-radius: var(--radius-sm);
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .sess-row { display: flex; justify-content: space-between; align-items: center; }
+    .sess-lbl { font-size: 13px; color: var(--txt-sub); font-weight: 700; }
+    .sess-val { font-family: 'Oswald', sans-serif; font-size: 20px; font-weight: 700; }
+    .sess-val.big { font-size: 28px; }
+    .sess-sep { height: 1px; background: var(--border); }
+    .req { color: var(--red); font-size: 11px; }
+    .modal-sec-lbl { font-size: 12px; color: var(--txt-sub); font-weight: 800; letter-spacing: .3px; }
+  </style>
+</head>
+<body>
+<div class="page-shell">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="hdr-left">
+      <span class="hdr-logo">🎰</span>
+      <span class="hdr-title">楽計簿</span>
+      <span class="hdr-page-name">プレイ</span>
+    </div>
+    <div class="hdr-right">
+      <div id="user-avatar" class="user-avatar" style="display:none">
+        <img id="user-photo" src="" alt="">
+      </div>
+      <button id="btn-logout" class="hdr-btn" title="ログアウト">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Score Bar -->
+  <div class="live-bar">
+    <div class="live-cell">
+      <span class="live-label">投資</span>
+      <span id="play-invest" class="live-val red">¥0</span>
+    </div>
+    <div class="lv-sep"></div>
+    <div class="live-cell lc-center">
+      <span class="live-label">現在収支</span>
+      <span id="play-balance" class="live-val big muted">¥0</span>
+    </div>
+    <div class="lv-sep"></div>
+    <div class="live-cell lc-right">
+      <span class="live-label">回収</span>
+      <span id="play-recover" class="live-val blue">¥0</span>
+    </div>
+  </div>
+
+  <!-- Mode Toggle -->
+  <div class="mode-bar">
+    <div class="mode-toggle">
+      <button class="mode-tab active" data-mode="quick">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        クイック入力
+      </button>
+      <button class="mode-tab" data-mode="manual">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+        手動入力
+      </button>
+    </div>
+  </div>
+
+  <!-- Page Content -->
+  <div class="page-content">
+
+    <!-- Quick Panel -->
+    <div id="panel-quick" class="panel active" style="display:flex;flex-direction:column;gap:12px">
+
+      <div class="panel-card pc-invest">
+        <div class="pc-header">
+          <span class="pc-dot dot-red"></span>
+          <span class="pc-label">投資 <span class="pc-sub">−支出</span></span>
+          <button class="undo-btn" data-type="invest">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            戻す
+          </button>
+        </div>
+        <div class="qgrid">
+          <button class="qbtn qbtn-r" data-amount="1000"  data-type="invest">+1,000</button>
+          <button class="qbtn qbtn-r" data-amount="3000"  data-type="invest">+3,000</button>
+          <button class="qbtn qbtn-r" data-amount="5000"  data-type="invest">+5,000</button>
+          <button class="qbtn qbtn-r" data-amount="10000" data-type="invest">+10,000</button>
+        </div>
+      </div>
+
+      <div class="panel-card pc-recover">
+        <div class="pc-header">
+          <span class="pc-dot dot-blue"></span>
+          <span class="pc-label">回収 <span class="pc-sub">+収入</span></span>
+          <button class="undo-btn" data-type="recover">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            戻す
+          </button>
+        </div>
+        <div class="qgrid">
+          <button class="qbtn qbtn-b" data-amount="1000"  data-type="recover">+1,000</button>
+          <button class="qbtn qbtn-b" data-amount="3000"  data-type="recover">+3,000</button>
+          <button class="qbtn qbtn-b" data-amount="5000"  data-type="recover">+5,000</button>
+          <button class="qbtn qbtn-b" data-amount="10000" data-type="recover">+10,000</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Manual Panel -->
+    <div id="panel-manual" class="panel" style="display:none">
+      <div class="panel-card pc-manual">
+        <p style="font-size:13px;font-weight:800;color:var(--gold);margin-bottom:14px">💡 金額を直接入力して追加</p>
+        <div class="manual-grid">
+          <div class="mf">
+            <label class="mf-label" style="color:var(--red)">📉 投資額</label>
+            <div class="fi-wrap fi-red">
+              <span class="fi-prefix">¥</span>
+              <input type="number" id="m-invest-val" class="fi-inner" placeholder="0" inputmode="numeric" min="0">
+            </div>
+            <button class="mf-add-btn mfa-red" data-input="m-invest-val" data-type="invest">＋ 投資を追加</button>
+          </div>
+          <div class="mf">
+            <label class="mf-label" style="color:var(--blue)">📈 回収額</label>
+            <div class="fi-wrap fi-blue">
+              <span class="fi-prefix">¥</span>
+              <input type="number" id="m-recover-val" class="fi-inner" placeholder="0" inputmode="numeric" min="0">
+            </div>
+            <button class="mf-add-btn mfa-blue" data-input="m-recover-val" data-type="recover">＋ 回収を追加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Buttons -->
+    <div class="end-area">
+      <button id="btn-end" class="btn-end">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        遊技終了・保存
+      </button>
+      <button id="btn-reset" class="btn-reset">リセット</button>
+    </div>
+
+  </div><!-- page-content -->
+
+  <!-- Nav Mount -->
+  <div id="page-nav-mount"></div>
+
+</div><!-- page-shell -->
+
+<!-- End Modal -->
+<div id="modal-end" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-drag"></div>
+    <p class="modal-title">🏁 遊技終了 — 保存</p>
+
+    <div class="sess-box">
+      <div class="sess-row"><span class="sess-lbl">投資</span><span id="ms-invest" class="sess-val" style="color:var(--red)">¥0</span></div>
+      <div class="sess-row"><span class="sess-lbl">回収</span><span id="ms-recover" class="sess-val" style="color:var(--blue)">¥0</span></div>
+      <div class="sess-sep"></div>
+      <div class="sess-row"><span class="sess-lbl">収支</span><span id="ms-balance" class="sess-val big muted">¥0</span></div>
+    </div>
+
+    <p class="modal-sec-lbl">レートを選択 <span class="req">必須</span></p>
+    <div class="rate-grid-modal">
+      <div class="rgm-cat">
+        <p class="rgm-cat-name">🎳 パチンコ</p>
+        <button class="mr-btn" data-rate="1p"><strong>1パチ</strong><small>¥1/玉</small></button>
+        <button class="mr-btn" data-rate="4p"><strong>4パチ</strong><small>¥4/玉</small></button>
+      </div>
+      <div class="rgm-cat">
+        <p class="rgm-cat-name">🃏 スロット</p>
+        <button class="mr-btn" data-rate="5s"><strong>5スロ</strong><small>¥5/枚</small></button>
+        <button class="mr-btn" data-rate="20s"><strong>20スロ</strong><small>¥20/枚</small></button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="fg"><label class="fl">🏪 店名</label><input type="text" id="ms-shop" class="fi" placeholder="任意" autocomplete="off"></div>
+      <div class="fg"><label class="fl">🎮 機種</label><input type="text" id="ms-machine" class="fi" placeholder="任意" autocomplete="off"></div>
+    </div>
+
+    <button id="btn-modal-save" class="btn-solid btn-gold" disabled>保存する</button>
+    <button id="btn-modal-cancel" class="btn-ghost">キャンセル</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="play.js"></script>
+</body>
+</html>

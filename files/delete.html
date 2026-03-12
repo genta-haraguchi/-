@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f0f1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>楽計簿 — 削除</title>
+  <style>
+    /* 削除ページ専用: カード削除アニメーション */
+    .rec-card.removing {
+      animation: slideOut .3s ease forwards;
+    }
+    @keyframes slideOut {
+      to { transform: translateX(-100%); opacity: 0; max-height: 0; padding: 0; margin: 0; }
+    }
+
+    /* 全削除ボタン */
+    .danger-zone {
+      background: var(--red-pale); border: 1px solid rgba(255,77,109,.3);
+      border-radius: var(--radius); padding: 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+    }
+    .dz-text { font-size: 13px; color: var(--txt-sub); }
+    .btn-del-all {
+      padding: 10px 18px; border-radius: var(--radius-xs);
+      background: var(--red); color: #fff;
+      font-size: 13px; font-weight: 800;
+      transition: opacity .15s, transform .1s;
+      flex-shrink: 0;
+    }
+    .btn-del-all:active { opacity: .8; transform: scale(0.96); }
+  </style>
+</head>
+<body>
+<div class="page-shell">
+
+  <header class="app-header">
+    <div class="hdr-left">
+      <a href="index.html" class="hdr-logo" style="text-decoration:none">🎰</a>
+      <span class="hdr-title">楽計簿</span>
+      <span class="hdr-page-name">削除</span>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <div class="page-title-block ptb-red">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="3 6 5 6 21 6"/>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+      </svg>
+      記録を削除
+    </div>
+
+    <!-- 全削除 -->
+    <div class="danger-zone">
+      <p class="dz-text">⚠️ 全ての記録を一括削除する場合はこちら</p>
+      <button id="btn-del-all" class="btn-del-all">全削除</button>
+    </div>
+
+    <p style="font-size:13px;color:var(--txt-sub)">削除したい記録の「🗑️ 削除」を押してください</p>
+
+    <div id="delete-list" class="rec-list">
+      <div class="empty-state">
+        <span class="empty-icon">📋</span>
+        <p>読み込み中...</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="page-nav-mount"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="delete.js"></script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f0f1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>楽計簿 — 累計</title>
+  <style>
+    /* 累計専用スタイル */
+    .hero-card {
+      text-align: center; padding: 28px 20px;
+      background: linear-gradient(135deg, rgba(180,122,255,.14), rgba(180,122,255,.03));
+      border: 1px solid rgba(180,122,255,.25); border-radius: var(--radius);
+    }
+    .hero-label {
+      font-size: 12px; font-weight: 800; color: var(--txt-sub);
+      letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px;
+    }
+    .hero-val {
+      font-family: 'Oswald', sans-serif; font-size: 56px;
+      font-weight: 700; line-height: 1;
+    }
+    .hero-sub { font-size: 13px; color: var(--txt-sub); margin-top: 8px; }
+
+    .stat-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .stat-tile {
+      border-radius: var(--radius); padding: 16px 14px;
+      display: flex; flex-direction: column; gap: 5px;
+      border: 1px solid transparent;
+    }
+    .st-icon  { font-size: 22px; }
+    .st-label { font-size: 11px; font-weight: 800; letter-spacing: .3px; opacity: .85; }
+    .st-val   { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 700; margin-top: 2px; }
+
+    .st-orange { background: var(--orange-pale); border-color: rgba(255,140,66,.2); color: var(--orange); }
+    .st-red    { background: var(--red-pale);    border-color: rgba(255,77,109,.2);  color: var(--red);    }
+    .st-blue   { background: var(--blue-pale);   border-color: rgba(56,182,255,.2);  color: var(--blue);   }
+    .st-green  { background: var(--green-pale);  border-color: rgba(45,212,170,.2);  color: var(--green);  }
+    .st-yellow { background: var(--yellow-pale); border-color: rgba(255,209,102,.2); color: var(--yellow); }
+    .st-pink   { background: var(--pink-pale);   border-color: rgba(255,110,181,.2); color: var(--pink);   }
+    .st-gray   { background: rgba(136,136,184,.08); border-color: rgba(136,136,184,.2); color: var(--txt-sub); }
+    .st-teal   { background: var(--teal-pale);   border-color: rgba(6,214,214,.2);   color: var(--teal);   }
+
+    /* Rate breakdown */
+    .rb-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .rb-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 800; color: var(--txt-sub); letter-spacing: .5px;
+    }
+    .rb-list { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .rb-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; background: var(--bg3);
+      border-radius: var(--radius-xs);
+    }
+    .rb-name  { flex: 1; font-size: 13px; font-weight: 800; }
+    .rb-count { font-size: 11px; color: var(--txt-sub); }
+    .rb-val   { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; }
+
+    /* History section */
+    .hist-section {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .hist-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .hist-title { font-size: 14px; font-weight: 900; color: var(--txt); }
+    .filter-row {
+      display: flex; gap: 6px; overflow-x: auto;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .fc {
+      flex-shrink: 0; padding: 7px 16px; border-radius: 20px;
+      background: var(--bg3); border: 1px solid var(--border);
+      color: var(--txt-sub); font-size: 12px; font-weight: 800;
+      transition: all .15s;
+    }
+    .fc.active { background: var(--gold); border-color: var(--gold); color: #0f0f1a; }
+    .hist-list { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+    /* Mini history card */
+    .mini-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .mini-left { flex: 1; min-width: 0; }
+    .mini-date { font-size: 11px; color: var(--txt-sub); margin-bottom: 2px; }
+    .mini-machine { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-shop { font-size: 11px; color: var(--txt-sub); margin-top: 1px; }
+    .mini-center { flex-shrink: 0; }
+    .mini-right { text-align: right; flex-shrink: 0; }
+    .mini-balance { font-family: 'Oswald', sans-serif; font-size: 20px; font-weight: 700; }
+    .mini-detail { font-size: 10px; color: var(--txt-sub); margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div class="page-shell">
+
+  <header class="app-header">
+    <div class="hdr-left">
+      <a href="index.html" class="hdr-logo" style="text-decoration:none">🎰</a>
+      <span class="hdr-title">楽計簿</span>
+      <span class="hdr-page-name">累計</span>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <div class="page-title-block ptb-purple">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+      累計・統計
+    </div>
+
+    <!-- Hero Balance -->
+    <div class="hero-card">
+      <p class="hero-label">総合収支</p>
+      <p id="t-balance" class="hero-val muted">¥0</p>
+      <p id="t-sub" class="hero-sub">まだ記録がありません</p>
+    </div>
+
+    <!-- Stat Tiles -->
+    <div class="stat-grid">
+      <div class="stat-tile st-orange">
+        <span class="st-icon">🎯</span>
+        <span class="st-label">遊技回数</span>
+        <span id="t-count" class="st-val">0回</span>
+      </div>
+      <div class="stat-tile st-green">
+        <span class="st-icon">🏆</span>
+        <span class="st-label">勝率</span>
+        <span id="t-winrate" class="st-val">0%</span>
+      </div>
+      <div class="stat-tile st-red">
+        <span class="st-icon">📉</span>
+        <span class="st-label">総投資額</span>
+        <span id="t-invest" class="st-val">¥0</span>
+      </div>
+      <div class="stat-tile st-blue">
+        <span class="st-icon">📈</span>
+        <span class="st-label">総回収額</span>
+        <span id="t-recover" class="st-val">¥0</span>
+      </div>
+      <div class="stat-tile st-yellow">
+        <span class="st-icon">📊</span>
+        <span class="st-label">平均収支</span>
+        <span id="t-avg" class="st-val">¥0</span>
+      </div>
+      <div class="stat-tile st-pink">
+        <span class="st-icon">🔥</span>
+        <span class="st-label">最大勝利</span>
+        <span id="t-best" class="st-val">¥0</span>
+      </div>
+      <div class="stat-tile st-gray">
+        <span class="st-icon">💧</span>
+        <span class="st-label">最大負け</span>
+        <span id="t-worst" class="st-val">¥0</span>
+      </div>
+      <div class="stat-tile st-teal">
+        <span class="st-icon">📅</span>
+        <span class="st-label">最終遊技</span>
+        <span id="t-last" class="st-val">—</span>
+      </div>
+    </div>
+
+    <!-- Rate Breakdown -->
+    <div class="rb-card">
+      <div class="rb-header">⚡ レート別 集計</div>
+      <div id="rb-list" class="rb-list">
+        <p style="padding:8px 0;color:var(--txt-dim);font-size:13px">記録なし</p>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="hist-section">
+      <div class="hist-header">
+        <p class="hist-title">📋 全記録一覧</p>
+        <div class="filter-row" id="filter-row">
+          <button class="fc active" data-filter="all">すべて</button>
+          <button class="fc" data-filter="1p">1パチ</button>
+          <button class="fc" data-filter="4p">4パチ</button>
+          <button class="fc" data-filter="5s">5スロ</button>
+          <button class="fc" data-filter="20s">20スロ</button>
+        </div>
+      </div>
+      <div id="hist-list" class="hist-list">
+        <div class="empty-state" style="padding:30px 20px">
+          <span class="empty-icon">📋</span>
+          <p>記録がありません</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="page-nav-mount"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="total.js"></script>
+</body>
+</html>
